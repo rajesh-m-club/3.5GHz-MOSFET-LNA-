@@ -1,0 +1,59 @@
+* Final Verified Two-Stage 3.5 GHz IHP SG13G2 RF LNA
+.lib C:\Users\RAJESH~1\EDA\IHP-OP~1\IHP-SG~2\LIBS~1.TEC\ngspice\models\cornerMOSlv.lib mos_tt
+.include C:\Users\RAJESH~1\EDA\LNA_PR~1\NMOS_rf_opt.lib
+
+* Supply
+Vdd vdd 0 DC 1.2
+
+* Stage 1 Bias (1:12 current mirror to X1)
+Iref1 vdd nb1 DC 1.02m
+Xmb1 nb1 nb1 0 0 LNA_OPT_BIAS
+Cbp1 nb1 0 10p
+Rbias1 nb1 g1 100k
+
+* Stage 1 Cascode (X1 CS + X2 CG, W=40u ng=20 m=6 -> Wtot=240u)
+X1 d1 g1 s1 s1 LNA_OPT_STG1
+Ls1 s1 0 0.352n
+X2 d2 vdd d1 d1 LNA_OPT_STG1
+
+* Input Matching Network
+V1 p1 0 DC 0 portnum 1 z0 50
+C_in_shunt p1 0 0.187p
+C_blk1 p1 n_in1 4.21p
+Lg1 n_in1 g1 5.35n
+
+* Interstage Network
+Ld1 d2 n_ld1 3.11n
+Rd1 n_ld1 vdd 1.0
+C_int d2 g3 1.60p
+
+* Stage 2 Bias (1:4 current mirror to X3)
+Iref2 vdd nb2 DC 0.65m
+Xmb2 nb2 nb2 0 0 LNA_OPT_BIAS
+Cbp2 nb2 0 10p
+Rbias2 nb2 g3 50k
+
+* Stage 2 CS with Shunt-RC Feedback (W=40u ng=20 m=2 -> Wtot=80u)
+X3 d3 g3 s3 s3 LNA_OPT_STG2
+Ls2 s3 0 0.242n
+Rf_fb d3 n_fb 149
+Cf_fb n_fb g3 10p
+
+* Output Matching Network
+Ld2 d3 n_ld2 2.11n
+Rd2 n_ld2 vdd 8.44
+C_out1 d3 n_out1 2.22p
+L_out n_out1 p2 1.01n
+C_out2 p2 0 0.402p
+V2 p2 0 DC 0 portnum 2 z0 50
+
+.control
+op
+print vdd#branch
+print v(d1) v(d2) v(d3) v(g1) v(g3) v(s1) v(s3) v(nb1) v(nb2)
+print @N.X1.XCORE.Nsg13_lv_nmos[ids] @N.X2.XCORE.Nsg13_lv_nmos[ids] @N.X3.XCORE.Nsg13_lv_nmos[ids]
+print @N.Xmb1.XCORE.Nsg13_lv_nmos[ids] @N.Xmb2.XCORE.Nsg13_lv_nmos[ids]
+sp lin 301 2.0G 5.0G 1
+wrdata LNA_Optimized_sp.txt s_1_1 s_2_1 s_1_2 s_2_2 nf
+.endc
+.end
